@@ -102,9 +102,11 @@ LineBlock/
 | 长按 1 秒进入拖动 | `Handler.postDelayed(1000ms)` + 滑动 slop=20px 取消长按 |
 | 拖动状态 | `mDragging` 布尔位 + `updateViewLayout` 实时更新 Y |
 | 锁定位置 | `SettingsManager.isLocked()` 控制长按定时器是否启动 |
-| 弹出菜单 | `PopupWindow` 在悬浮窗上方 `showAtLocation` |
+| 弹出菜单 | 独立的 overlay 窗口（`TYPE_APPLICATION_OVERLAY`）承载菜单，层级在横线之上。<br>不用 `PopupWindow`：Service 里的 overlay 锚点拿不到 Activity token，弹窗会"点了没反应" |
 | 位置持久化 | Y 坐标按屏幕比例（0~1）保存，跨分辨率一致 |
-| 调试边框 | `showBorder` 开关控制背景色为 `argb(160, 200, 200, 200)` |
+| 调试边框 | `showBorder` 开关控制背景色，浓度由"透明度"滑块决定（默认 60%，否则全透明看不见） |
+| 线条粗细 | 默认 20px（原来 5px 的 4 倍），可调范围 3~20px |
+| 常驻不被杀 | `startForegroundService` + manifest 声明 `foregroundServiceType="dataSync"`；`startForeground` 全程 try/catch 兜底，防止闪退 |
 
 ---
 

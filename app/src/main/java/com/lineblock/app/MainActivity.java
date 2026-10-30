@@ -78,11 +78,15 @@ public class MainActivity extends AppCompatActivity {
             startActivityForResult(intent, REQ_OVERLAY_PERMISSION);
             return;
         }
-        // 用普通 startService，不用 startForegroundService
-        // 原因：startForegroundService 要求 5 秒内调 startForeground，否则 ANR 闪退
-        // 而 manifest 缺 foregroundServiceType 声明，startForeground 也会被系统拒绝
+        // 用 startForegroundService：服务内部会立即调用 startForeground，
+        // 这样切到后台后悬浮窗不会被系统回收（manifest 已声明 foregroundServiceType="dataSync"）
         Intent i = new Intent(this, FloatWindowService.class);
-        startService(i);
+        try {
+            startForegroundService(i);
+        } catch (Throwable t) {
+            // 兜底：个别 ROM 会限制前台服务启动，退回普通启动
+            startService(i);
+        }
         Toast.makeText(this, "悬浮窗已启动", Toast.LENGTH_SHORT).show();
         // 启动后可以退出主界面
         finish();

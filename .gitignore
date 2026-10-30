@@ -6,7 +6,12 @@ build/
 *.aab
 *.dex
 *.class
-local.properties            # ← 含本机 SDK 路径，绝对不能进 git
+# 含本机 SDK 路径，绝对不能进 git
+# 注意：注释必须单独一行，写在行尾会被当成模式的一部分
+local.properties
+
+# 本地临时目录
+.tmp_*/
 
 # ============ Android Studio / IDEA ============
 .idea/
