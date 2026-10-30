@@ -23,16 +23,44 @@ jobs:
           distribution: 'temurin'
 
       # ⭐ 装 Android SDK（含 API 30 + build-tools 30.0.3 + 自动接受 License）
+      # 这步要下载上百 MB，网络一抖就会失败，所以不阻断构建：
+      # 失败后由下面的"补装"步骤用 runner 自带的 sdkmanager 兜底
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        continue-on-error: true
         with:
           # v3 改用 api-level（v2 时代的 android-version 已废弃）
           api-level: 30
           build-tools-version: '30.0.3'
 
+      # 兜底：确认 platform 30 / build-tools 30.0.3 都在，缺了就补装
+      - name: Verify and repair Android SDK components
+        timeout-minutes: 15
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "ANDROID SDK: $SDK"
+          echo "platforms: $(ls "$SDK/platforms" 2>/dev/null | tr '\n' ' ')"
+          echo "build-tools: $(ls "$SDK/build-tools" 2>/dev/null | tr '\n' ' ')"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ ! -d "$SDK/platforms/android-30" ] && [ -n "$SDKMANAGER" ]; then
+            echo "::notice::android-30 缺失，用 sdkmanager 补装"
+            yes | "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-30" || true
+          fi
+          if [ ! -d "$SDK/build-tools/30.0.3" ] && [ -n "$SDKMANAGER" ]; then
+            echo "::notice::build-tools 30.0.3 缺失，用 sdkmanager 补装"
+            yes | "$SDKMANAGER" --sdk_root="$SDK" "build-tools;30.0.3" || true
+          fi
+          echo "platforms: $(ls "$SDK/platforms" 2>/dev/null | tr '\n' ' ')"
+          echo "build-tools: $(ls "$SDK/build-tools" 2>/dev/null | tr '\n' ' ')"
+
       # 兜底：再显式接受一次 license（防止有些组件漏掉）
       - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
+        timeout-minutes: 10
+        continue-on-error: true
+        run: yes | sdkmanager --licenses || true
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
